@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ujian Personaliti Warna — 100 Soalan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/framer-motion/dist/framer-motion.umd.js"></script>
+</head>
+<body class="bg-gray-100">
+  <div id="root"></div>
+
+  <script type="text/javascript">
+    const { useState, useMemo } = React;
+    const { motion } = window['framer-motion'];
+
+    const QUESTIONS = ["Saya cepat menyelesaikan diri dengan situasi baru.", "Saya lebih tua dari umur sebenar saya daripada segi pemikiran.", "Saya mudah mesra bila berhubung dengan orang lain.", "Saya adalah dalam golongan orang yang pandai.", "Saya amat selesa dengan pengekalan cara hidup tradisi.", "Saya bersemangat mengikuti subjek yang merangsang minda.", "Saya suka kelihatan berbeza daripada orang lain.", "Saya isikan masa lapang dengan aktiviti luar yang menyeronokkan.", "Saya sangat menghargai kehidupan berkeluarga.", "Saya sentiasa membaca untuk menambah ilmu pengetahuan."];
+
+    const COLOR_GROUPS = {
+      emas: new Set([1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93,97]),
+      hijau: new Set([2,6,10,14,18,22,26,30,34,38,42,46,50,54,58,62,66,70,74,78,82,86,90,94,98]),
+      biru: new Set([3,7,11,15,19,23,27,31,35,39,43,47,51,55,59,63,67,71,75,79,83,87,91,95,99]),
+      jingga: new Set([4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100])
+    };
+
+    const COLOR_INFO = {
+      emas: { label: 'Emas', desc: 'Tegas, amanah, suka kestabilan dan tanggungjawab. Anda menunjukkan ciri-ciri sistematik dan teliti.' },
+      hijau: { label: 'Hijau', desc: 'Intelektual, ingin tahu dan analitikal. Anda gemar meneroka idea dan pembelajaran.' },
+      biru: { label: 'Biru', desc: 'Mesra, penyayang dan menitikberatkan keharmonian. Anda seorang pendengar dan pengasuh.' },
+      jingga: { label: 'Jingga', desc: 'Aktif, suka cabaran dan pengalaman praktikal. Anda suka kerja lasak dan kebebasan.' }
+    };
+
+    function App() {
+      const [answers, setAnswers] = useState(Array(100).fill(null));
+      const [page, setPage] = useState(0);
+      const perPage = 10;
+      const totalPages = Math.ceil(QUESTIONS.length / perPage);
+
+      function setAnswer(idx, val) {
+        const copy = [...answers];
+        copy[idx] = val;
+        setAnswers(copy);
+      }
+
+      function computeScores() {
+        const counts = { emas: 0, hijau: 0, biru: 0, jingga: 0 };
+        answers.forEach((ans, i) => {
+          if (!ans) return;
+          const qIndex = i + 1;
+          if (COLOR_GROUPS.emas.has(qIndex)) counts.emas++;
+          if (COLOR_GROUPS.hijau.has(qIndex)) counts.hijau++;
+          if (COLOR_GROUPS.biru.has(qIndex)) counts.biru++;
+          if (COLOR_GROUPS.jingga.has(qIndex)) counts.jingga++;
+        });
+        return counts;
+      }
+
+      function getResult() {
+        const c = computeScores();
+        const max = Math.max(c.emas, c.hijau, c.biru, c.jingga);
+        const winners = Object.keys(c).filter(k => c[k] === max && max > 0);
+        return { counts: c, winners, max };
+      }
+
+      function reset() {
+        setAnswers(Array(100).fill(null));
+        setPage(0);
+      }
+
+      function downloadResult() {
+        const r = getResult();
+        const lines = [];
+        lines.push('Ujian Personaliti Warna - Keputusan');
+        lines.push('-------------------------------');
+        lines.push(`Tarikh: ${new Date().toLocaleString()}`);
+        lines.push('');
+        lines.push('Kiraan (Ya) mengikut warna:');
+        lines.push(`Emas: ${r.counts.emas}`);
+        lines.push(`Hijau: ${r.counts.hijau}`);
+        lines.push(`Biru: ${r.counts.biru}`);
+        lines.push(`Jingga: ${r.counts.jingga}`);
+        lines.push('');
+        if (r.winners.length === 0) lines.push('Tiada keputusan (tiada "Ya" dijawab).');
+        else lines.push(`Warna dominan: ${r.winners.map(k => COLOR_INFO[k].label).join(', ')}`);
+        lines.push('');
+        lines.push('Nota: Soalan diambil dari inventori rasmi. Keputusan bersifat indikatif.');
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'keputusan_personaliti_warna.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      const result = useMemo(() => getResult(), [answers]);
+
+      return React.createElement('div', { className: 'min-h-screen bg-gradient-to-b from-gray-50 to-white p-6 flex items-center justify-center' },
+        React.createElement('div', { className: 'max-w-4xl w-full bg-white shadow-2xl rounded-2xl p-6' },
+          React.createElement('header', { className: 'flex items-start justify-between' },
+            React.createElement('div', null,
+              React.createElement('h1', { className: 'text-2xl font-extrabold' }, 'Ujian Personaliti Warna — 100 Soalan'),
+              React.createElement('p', { className: 'text-sm text-gray-600' }, 'Jawab Ya/Tidak. Kiraan "Ya" bagi kumpulan soalan akan menentukan warna dominan anda.')
+            ),
+            React.createElement('div', { className: 'text-right text-xs text-gray-500' }, 'Berdasarkan inventori')
+          ),
+          React.createElement('main', { className: 'mt-4' },
+            React.createElement('div', { className: 'mb-3 text-sm text-gray-700' }, `Halaman ${page+1} daripada ${totalPages}`),
+            QUESTIONS.slice(page*perPage, page*perPage+perPage).map((q, idx) => {
+              const globalIdx = page*perPage + idx;
+              const answer = answers[globalIdx];
+              const group = Object.keys(COLOR_GROUPS).find(k => COLOR_GROUPS[k].has(globalIdx+1));
+              return React.createElement('div', { key: globalIdx, className: 'p-4 border rounded-lg flex items-center justify-between gap-4' },
+                React.createElement('div', { className: 'flex-1' },
+                  React.createElement('div', { className: 'text-sm text-gray-700' }, `Soalan ${globalIdx+1}.`),
+                  React.createElement('div', { className: 'mt-1 font-medium' }, q),
+                  React.createElement('div', { className: 'mt-1 text-xs text-gray-500' }, `Kumpulan: ${group.toUpperCase()}`)
+                ),
+                React.createElement('div', { className: 'flex items-center gap-2' },
+                  React.createElement('button', { onClick: ()=>setAnswer(globalIdx,true), className: `px-3 py-2 rounded-md border ${answer===true?'bg-green-100 border-green-300':''}` }, 'Ya'),
+                  React.createElement('button', { onClick: ()=>setAnswer(globalIdx,false), className: `px-3 py-2 rounded-md border ${answer===false?'bg-red-100 border-red-300':''}` }, 'Tidak')
+                )
+              );
+            }),
+            React.createElement('div', { className: 'mt-4 flex items-center justify-between gap-4' },
+              React.createElement('div', { className: 'flex gap-2' },
+                React.createElement('button', { onClick: ()=>setPage(p=>Math.max(0,p-1)), className:'px-3 py-2 rounded border' }, 'Sebelum'),
+                React.createElement('button', { onClick: ()=>setPage(p=>Math.min(totalPages-1,p+1)), className:'px-3 py-2 rounded border' }, 'Seterusnya'),
+                React.createElement('button', { onClick: reset, className:'px-3 py-2 rounded border bg-gray-100' }, 'Kosongkan')
+              ),
+              React.createElement('div', { className:'flex items-center gap-2' },
+                React.createElement('div', { className:'text-sm text-gray-600' }, `Soalan dijawab: ${answers.filter(a=>a!==null).length} / 100`),
+                React.createElement('button', { onClick: ()=>window.scrollTo({top:0,behavior:'smooth'}), className:'px-3 py-2 rounded border' }, 'Ke Atas')
+              )
+            ),
+            React.createElement('section', { className:'mt-6 p-4 rounded-lg bg-gray-50 border' },
+              React.createElement('h2', { className:'font-bold' }, 'Keputusan Sementara'),
+              React.createElement('div', { className:'mt-2 grid grid-cols-2 sm:grid-cols-4 gap-3' },
+                Object.keys(result.counts).map(key=>
+                  React.createElement('div', { key:key, className:'p-3 rounded border text-center' },
+                    React.createElement('div', { className:'text-xs text-gray-500' }, COLOR_INFO[key].label),
+                    React.createElement('div', { className:'mt-1 text-lg font-semibold' }, result.counts[key]),
+                    React.createElement('div', { className:'mt-1 text-xs text-gray-600' }, COLOR_INFO[key].desc)
+                  )
+                )
+              ),
+              result.winners.length===0?
+                React.createElement('div', { className:'mt-4 text-sm text-gray-600' }, 'Belum ada keputusan.'):
+                React.createElement('div', { className:'mt-4 text-sm' }, `Warna dominan: ${result.winners.map(k=>COLOR_INFO[k].label).join(', ')}`),
+              React.createElement('div', { className:'mt-4 flex gap-2' },
+                React.createElement('button', { onClick: downloadResult, className:'px-3 py-2 rounded border' }, 'Muat Turun Keputusan'),
+                React.createElement('button', { onClick: reset, className:'px-3 py-2 rounded border bg-gray-100' }, 'Mula Semula')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+  </script>
+</body>
+</html>
